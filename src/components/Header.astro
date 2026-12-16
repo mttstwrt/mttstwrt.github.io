@@ -1,49 +1,114 @@
 ---
 import { SITE_TITLE } from '../consts';
 import HeaderLink from './HeaderLink.astro';
+import ThemeToggle from './ThemeToggle.astro';
 ---
 
-<header>
-	<nav>
-		<h2>
-			<a href="/">{SITE_TITLE}</a>
-		</h2>
-		<div class="internal-links">
-			<HeaderLink href="/">Home</HeaderLink>
-			<HeaderLink href="/blog">Blog</HeaderLink>
-			<HeaderLink href="/projects">Projects</HeaderLink>
-			<HeaderLink href="/about">About</HeaderLink>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+	<div class="container header-inner">
+		<a class="brand" href="/">
+			<span class="brand-mark" aria-hidden="true"></span>
+			{SITE_TITLE}
+		</a>
+		<nav aria-label="Main">
+			<ul>
+				<li><HeaderLink href="/">Home</HeaderLink></li>
+				<li><HeaderLink href="/blog">Blog</HeaderLink></li>
+				<li><HeaderLink href="/projects">Projects</HeaderLink></li>
+				<li><HeaderLink href="/about">About</HeaderLink></li>
+			</ul>
+		</nav>
+		<div class="toggle">
+			<ThemeToggle />
 		</div>
-	</nav>
+	</div>
 </header>
-<style>
-	header {
-		margin: 0;
-		padding: 0 1em;
-		background: white;
-		box-shadow: 0 2px 8px rgba(var(--black), 5%);
-	}
-	h2 {
-		margin: 0;
-		font-size: 1em;
-	}
 
-	h2 a,
-	h2 a.active {
+<style>
+	.site-header {
+		position: sticky;
+		top: 0;
+		z-index: 50;
+		border-bottom: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
+		background: color-mix(in oklab, var(--bg) 78%, transparent);
+		backdrop-filter: saturate(1.6) blur(14px);
+		-webkit-backdrop-filter: saturate(1.6) blur(14px);
+		/* The header stays put while page content cross-fades between pages. */
+		view-transition-name: site-header;
+	}
+	:global(.theme-switching) .site-header {
+		view-transition-name: none;
+	}
+	.header-inner {
+		display: grid;
+		grid-template-columns: auto 1fr auto;
+		grid-template-areas: 'brand nav toggle';
+		align-items: center;
+		gap: 1rem;
+		min-height: var(--header-height);
+	}
+	.brand {
+		grid-area: brand;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.6rem;
+		color: var(--text-strong);
+		font-weight: 700;
+		letter-spacing: -0.01em;
 		text-decoration: none;
+		white-space: nowrap;
+	}
+	.brand:hover {
+		color: var(--text-strong);
+	}
+	.brand-mark {
+		width: 0.9rem;
+		height: 0.9rem;
+		border-radius: 4px;
+		background: var(--accent);
+		box-shadow: 0 0 0 4px var(--accent-soft);
+		transition:
+			transform 0.5s var(--ease-out),
+			border-radius 0.5s var(--ease-out);
+	}
+	.brand:hover .brand-mark {
+		transform: rotate(135deg);
+		border-radius: 50%;
 	}
 	nav {
+		grid-area: nav;
+		justify-self: end;
+	}
+	ul {
 		display: flex;
-		align-items: center;
-		justify-content: space-between;
+		gap: 0.25rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
 	}
-	nav a {
-		padding: 1em 0.5em;
-		color: var(--black);
-		border-bottom: 4px solid transparent;
-		text-decoration: none;
+	.toggle {
+		grid-area: toggle;
+		display: flex;
 	}
-	nav a.active {
-		text-decoration: none;
-		border-bottom-color: var(--accent);
-	}</style>
+
+	@media (max-width: 40rem) {
+		.header-inner {
+			grid-template-columns: 1fr auto;
+			grid-template-areas:
+				'brand toggle'
+				'nav nav';
+			row-gap: 0;
+			padding-top: 0.5rem;
+		}
+		nav {
+			justify-self: stretch;
+			margin-inline: -0.75rem;
+			overflow-x: auto;
+			scrollbar-width: none;
+		}
+		ul {
+			justify-content: space-between;
+		}
+	}
+</style>

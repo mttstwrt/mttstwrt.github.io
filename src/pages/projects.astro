@@ -3,12 +3,20 @@ import { getCollection } from 'astro:content';
 import BaseHead from '../components/BaseHead.astro';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
+import ProjectGrid from '../components/ProjectGrid.astro';
 import { SITE_TITLE } from '../consts';
 import { categories } from '../content.config';
 
 const projects = (await getCollection('projects')).sort(
 	(a, b) => b.data.updatedDate.valueOf() - a.data.updatedDate.valueOf(),
 );
+const sections = categories
+	.map((category) => ({
+		category,
+		id: category.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+		projects: projects.filter(({ data }) => data.category === category),
+	}))
+	.filter(({ projects }) => projects.length > 0);
 ---
 
 <!doctype html>
@@ -18,23 +26,79 @@ const projects = (await getCollection('projects')).sort(
 	</head>
 	<body>
 		<Header />
-		<main>
-			<h1>Projects</h1>
-			{categories.map((category) => (
-				<section>
-					<h2>{category}</h2>
-					{projects
-						.filter(({ data }) => data.category === category)
-						.map(({ data }) => (
-							<article>
-								<h3><a href={data.repo}>{data.title}</a></h3>
-								<p>{data.description}</p>
-								{data.language && <p><small>{data.language}</small></p>}
-							</article>
-						))}
-				</section>
-			))}
+		<main id="main" class="container page">
+			<header class="page-header">
+				<p class="eyebrow" data-reveal>Open source</p>
+				<h1 data-reveal>Projects</h1>
+				<p data-reveal>
+					{projects.length} projects across {sections.length} categories, most recently updated first.
+				</p>
+				<nav class="jump" aria-label="Project categories" data-reveal>
+					{sections.map(({ category, id, projects }) => (
+						<a href={`#${id}`}>
+							{category} <span class="count">{projects.length}</span>
+						</a>
+					))}
+				</nav>
+			</header>
+
+			{
+				sections.map(({ category, id, projects }) => (
+					<section aria-labelledby={id}>
+						<h2 id={id} data-reveal>
+							{category}
+						</h2>
+						<ProjectGrid projects={projects} />
+					</section>
+				))
+			}
 		</main>
 		<Footer />
 	</body>
 </html>
+
+<style>
+	.jump {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		margin-top: 1.5rem;
+	}
+	.jump a {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 0.35rem 0.5rem 0.35rem 0.85rem;
+		border: 1px solid var(--border);
+		border-radius: 999px;
+		background: var(--surface);
+		color: var(--text);
+		font-size: 0.9rem;
+		text-decoration: none;
+		transition:
+			border-color 0.2s ease,
+			color 0.2s ease,
+			background-color 0.2s ease;
+	}
+	.jump a:hover {
+		border-color: color-mix(in oklab, var(--accent) 45%, var(--border));
+		background: var(--accent-soft);
+		color: var(--accent-strong);
+	}
+	.count {
+		min-width: 1.5rem;
+		padding: 0 0.4rem;
+		border-radius: 999px;
+		background: var(--surface-hover);
+		color: var(--text-muted);
+		font-family: var(--font-mono);
+		font-size: 0.75rem;
+		text-align: center;
+	}
+	section + section {
+		margin-top: clamp(2.5rem, 6vw, 4rem);
+	}
+	h2 {
+		margin-bottom: 1.25rem;
+	}
+</style>

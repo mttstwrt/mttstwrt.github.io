@@ -1,0 +1,191 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import FormattedDate from './FormattedDate.astro';
+import { LANGUAGE_COLORS } from '../consts';
+
+interface Props {
+	projects: CollectionEntry<'projects'>[];
+}
+
+const { projects } = Astro.props;
+---
+
+<ul class="project-grid">
+	{
+		projects.map(({ data }) => (
+			<li data-reveal>
+				<article class="card">
+					<div class="card-top">
+						<h3>
+							{/* The link's ::after covers the whole card, so the card is one click target. */}
+							<a href={data.repo}>
+								{data.title}
+								<span class="sr-only"> (GitHub repository)</span>
+							</a>
+						</h3>
+						<svg class="arrow" aria-hidden="true" viewBox="0 0 24 24">
+							<path d="M7 17 17 7M8 7h9v9" />
+						</svg>
+					</div>
+					<p class="description">{data.description}</p>
+					<footer class="meta">
+						{data.language && (
+							<span class="language">
+								<span
+									class="dot"
+									style={`--dot: ${LANGUAGE_COLORS[data.language] ?? 'var(--text-muted)'}`}
+									aria-hidden="true"
+								/>
+								{data.language}
+							</span>
+						)}
+						<span>
+							Updated <FormattedDate date={data.updatedDate} />
+						</span>
+					</footer>
+				</article>
+			</li>
+		))
+	}
+</ul>
+
+<script>
+	// Soft spotlight that follows the pointer across a card.
+	document.querySelectorAll<HTMLElement>('.project-grid .card').forEach((card) => {
+		card.addEventListener('pointermove', (event) => {
+			const rect = card.getBoundingClientRect();
+			card.style.setProperty('--mx', `${event.clientX - rect.left}px`);
+			card.style.setProperty('--my', `${event.clientY - rect.top}px`);
+		});
+	});
+</script>
+
+<style>
+	.project-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+		gap: 1rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	li {
+		display: flex;
+	}
+	.card {
+		position: relative;
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		padding: 1.25rem 1.35rem;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-lg);
+		background: var(--surface);
+		box-shadow: var(--shadow-sm);
+		overflow: hidden;
+		isolation: isolate;
+		transition:
+			transform 0.3s var(--ease-out),
+			border-color 0.3s ease,
+			box-shadow 0.3s ease;
+	}
+	.card::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		background: radial-gradient(
+			22rem circle at var(--mx, 50%) var(--my, 0%),
+			var(--accent-soft),
+			transparent 60%
+		);
+		opacity: 0;
+		transition: opacity 0.3s ease;
+		pointer-events: none;
+	}
+	.card:hover,
+	.card:has(:focus-visible) {
+		border-color: color-mix(in oklab, var(--accent) 40%, var(--border));
+		box-shadow: var(--shadow-md);
+		transform: translateY(-3px);
+	}
+	.card:hover::before {
+		opacity: 1;
+	}
+	.card-top {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 1rem;
+	}
+	h3 {
+		margin: 0 0 0.35rem;
+		font-size: 1.15rem;
+	}
+	h3 a {
+		color: var(--text-strong);
+		text-decoration: none;
+	}
+	h3 a::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		border-radius: inherit;
+	}
+	h3 a:focus-visible {
+		outline: none;
+	}
+	.card:has(a:focus-visible) {
+		outline: 2px solid var(--accent);
+		outline-offset: 3px;
+	}
+	.arrow {
+		flex-shrink: 0;
+		width: 1.1rem;
+		height: 1.1rem;
+		margin-top: 0.2rem;
+		fill: none;
+		stroke: var(--text-muted);
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		transition:
+			transform 0.3s var(--ease-out),
+			stroke 0.3s ease;
+	}
+	.card:hover .arrow {
+		stroke: var(--accent);
+		transform: translate(2px, -2px);
+	}
+	.description {
+		flex: 1;
+		margin: 0 0 1.25rem;
+		color: var(--text-muted);
+		font-size: 1rem;
+		line-height: 1.6;
+	}
+	.meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.25rem 1rem;
+		color: var(--text-muted);
+		font-size: 0.85rem;
+	}
+	.language {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.45rem;
+		color: var(--text);
+		font-weight: 700;
+	}
+	.dot {
+		width: 0.65rem;
+		height: 0.65rem;
+		border-radius: 50%;
+		background: var(--dot);
+		box-shadow: 0 0 0 3px color-mix(in oklab, var(--dot) 20%, transparent);
+	}
+</style>

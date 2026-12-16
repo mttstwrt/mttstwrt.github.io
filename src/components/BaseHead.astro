@@ -20,6 +20,41 @@ const { title, description, image } = Astro.props;
 <!-- Global Metadata -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="color-scheme" content="light dark" />
+
+<!-- Apply the saved theme before first paint, so the page never flashes the wrong one. -->
+<script is:inline>
+	(() => {
+		const root = document.documentElement;
+		root.classList.add('js');
+		try {
+			const theme = localStorage.getItem('theme');
+			if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
+		} catch {}
+	})();
+</script>
+<script>
+	// Fade content in as it scrolls into view. Items that appear together are staggered.
+	const items = document.querySelectorAll<HTMLElement>('[data-reveal]');
+	if ('IntersectionObserver' in window) {
+		const observer = new IntersectionObserver(
+			(entries) => {
+				let index = 0;
+				for (const entry of entries) {
+					if (!entry.isIntersecting) continue;
+					const el = entry.target as HTMLElement;
+					el.style.setProperty('--reveal-delay', `${Math.min(index++, 8) * 70}ms`);
+					el.classList.add('is-visible');
+					observer.unobserve(el);
+				}
+			},
+			{ rootMargin: '0px 0px -8% 0px' },
+		);
+		items.forEach((el) => observer.observe(el));
+	} else {
+		items.forEach((el) => el.classList.add('is-visible'));
+	}
+</script>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="icon" href="/favicon.ico" />
 <link rel="sitemap" href="/sitemap-index.xml" />

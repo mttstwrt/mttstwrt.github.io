@@ -9,16 +9,49 @@ const subpath = pathname.match(/[^\/]+/g);
 const isActive = href === pathname || href === '/' + (subpath?.[0] || '');
 ---
 
-<a href={href} class:list={[className, { active: isActive }]} {...props}>
+<a
+	href={href}
+	class:list={[className, { active: isActive }]}
+	aria-current={isActive ? 'page' : undefined}
+	{...props}
+>
 	<slot />
+	{/* Named for view transitions, so it slides from the old page's link to the new one. */}
+	{isActive && <span class="indicator" aria-hidden="true" />}
 </a>
+
 <style>
 	a {
+		position: relative;
 		display: inline-block;
+		padding: 0.45rem 0.75rem;
+		border-radius: var(--radius-sm);
+		color: var(--text-muted);
+		font-size: 0.975rem;
 		text-decoration: none;
+		white-space: nowrap;
+		transition:
+			color 0.2s ease,
+			background-color 0.2s ease;
+	}
+	a:hover {
+		background: var(--surface-hover);
+		color: var(--text-strong);
 	}
 	a.active {
-		font-weight: bolder;
-		text-decoration: underline;
+		color: var(--text-strong);
+	}
+	.indicator {
+		position: absolute;
+		right: 0.75rem;
+		bottom: 0.1rem;
+		left: 0.75rem;
+		height: 2px;
+		border-radius: 2px;
+		background: var(--accent);
+		view-transition-name: nav-indicator;
+	}
+	:global(.theme-switching) .indicator {
+		view-transition-name: none;
 	}
 </style>

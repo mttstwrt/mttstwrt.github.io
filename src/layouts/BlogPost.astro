@@ -9,72 +9,48 @@ import Header from '../components/Header.astro';
 type Props = CollectionEntry<'blog'>['data'];
 
 const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
+const isPost = Astro.url.pathname.startsWith('/blog/');
 ---
 
 <html lang="en">
 	<head>
 		<BaseHead title={title} description={description} />
-		<style>
-			main {
-				width: calc(100% - 2em);
-				max-width: 100%;
-				margin: 0;
-			}
-			.hero-image {
-				width: 100%;
-			}
-			.hero-image img {
-				display: block;
-				margin: 0 auto;
-				border-radius: 12px;
-				box-shadow: var(--box-shadow);
-			}
-			.prose {
-				width: 720px;
-				max-width: calc(100% - 2em);
-				margin: auto;
-				padding: 1em;
-				color: rgb(var(--gray-dark));
-			}
-			.title {
-				margin-bottom: 1em;
-				padding: 1em 0;
-				text-align: center;
-				line-height: 1;
-			}
-			.title h1 {
-				margin: 0 0 0.5em 0;
-			}
-			.date {
-				margin-bottom: 0.5em;
-				color: rgb(var(--gray));
-			}
-			.last-updated-on {
-				font-style: italic;
-			}
-		</style>
 	</head>
 
 	<body>
+		<div class="progress" aria-hidden="true"></div>
 		<Header />
-		<main>
+		<main id="main" class="container narrow page">
 			<article>
-				<div class="hero-image">
-					{heroImage && <Image width={1020} height={510} src={heroImage} alt="" />}
-				</div>
-				<div class="prose">
-					<div class="title">
-						<div class="date">
-							<FormattedDate date={pubDate} />
-							{updatedDate && (
-								<div class="last-updated-on">
-									Last updated on <FormattedDate date={updatedDate} />
-								</div>
-							)}
+				<header class="post-header">
+					{
+						isPost && (
+							<a class="back" href="/blog" data-reveal>
+								<span aria-hidden="true">←</span> All posts
+							</a>
+						)
+					}
+					<p class="date" data-reveal>
+						<FormattedDate date={pubDate} />
+						{
+							updatedDate && (
+								<span class="updated">
+									· Updated <FormattedDate date={updatedDate} />
+								</span>
+							)
+						}
+					</p>
+					<h1 data-reveal>{title}</h1>
+					<p class="description" data-reveal>{description}</p>
+				</header>
+				{
+					heroImage && (
+						<div class="hero-image" data-reveal>
+							<Image width={1020} height={510} src={heroImage} alt="" />
 						</div>
-						<h1>{title}</h1>
-						<hr />
-					</div>
+					)
+				}
+				<div class="prose" data-reveal>
 					<slot />
 				</div>
 			</article>
@@ -82,3 +58,83 @@ const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
 		<Footer />
 	</body>
 </html>
+
+<style>
+	/* Reading progress, driven by scroll position where the browser supports it. */
+	.progress {
+		display: none;
+	}
+	@supports (animation-timeline: scroll()) {
+		.progress {
+			position: fixed;
+			inset: 0 0 auto;
+			z-index: 60;
+			display: block;
+			height: 3px;
+			background: var(--accent);
+			transform-origin: 0 50%;
+			animation: progress linear both;
+			/* Scroll-linked, so it is exempt from the reduced-motion duration override. */
+			animation-duration: auto !important;
+			animation-timeline: scroll(root);
+		}
+	}
+	@keyframes progress {
+		from {
+			transform: scaleX(0);
+		}
+		to {
+			transform: scaleX(1);
+		}
+	}
+
+	.post-header {
+		margin-bottom: 2.5rem;
+		padding-bottom: 2rem;
+		border-bottom: 1px solid var(--border);
+	}
+	.back {
+		display: inline-flex;
+		gap: 0.4rem;
+		margin-bottom: 1.75rem;
+		color: var(--text-muted);
+		font-size: 0.95rem;
+		text-decoration: none;
+	}
+	.back:hover {
+		color: var(--accent);
+	}
+	.back span {
+		transition: transform 0.25s var(--ease-out);
+	}
+	.back:hover span {
+		transform: translateX(-3px);
+	}
+	.date {
+		margin-bottom: 0.75rem;
+		color: var(--text-muted);
+		font-family: var(--font-mono);
+		font-size: 0.85rem;
+	}
+	.updated {
+		font-style: italic;
+	}
+	h1 {
+		margin-bottom: 0.75rem;
+	}
+	.description {
+		margin: 0;
+		color: var(--text-muted);
+		font-size: 1.25rem;
+		line-height: 1.55;
+	}
+	.hero-image {
+		margin-bottom: 2.5rem;
+	}
+	.hero-image :global(img) {
+		display: block;
+		width: 100%;
+		border-radius: var(--radius-lg);
+		box-shadow: var(--shadow-md);
+	}
+</style>

@@ -1,141 +1,457 @@
 /*
-  The CSS in this style tag is based off of Bear Blog's default CSS.
-  https://github.com/HermanMartinus/bearblog/blob/297026a877bc2ab2b3bdfbd6b9f7961c350917dd/templates/styles/blog/default.css
-  License MIT: https://github.com/HermanMartinus/bearblog/blob/master/LICENSE.md
- */
-
+  Design tokens
+  -------------
+  Colors use light-dark(), so they follow the computed `color-scheme`:
+  - no data-theme attribute  -> "light dark" -> follows the OS setting (auto)
+  - data-theme="light"/"dark" -> forced by the theme toggle
+*/
 :root {
-	--accent: #2337ff;
-	--accent-dark: #000d8a;
-	--black: 15, 18, 25;
-	--gray: 96, 115, 159;
-	--gray-light: 229, 233, 240;
-	--gray-dark: 34, 41, 57;
-	--gray-gradient: rgba(var(--gray-light), 50%), #fff;
-	--box-shadow:
-		0 2px 6px rgba(var(--gray), 25%), 0 8px 24px rgba(var(--gray), 33%),
-		0 16px 32px rgba(var(--gray), 33%);
+	color-scheme: light dark;
+
+	--bg: light-dark(oklch(0.985 0.003 260), oklch(0.165 0.012 260));
+	--surface: light-dark(oklch(1 0 0), oklch(0.205 0.014 260));
+	--surface-hover: light-dark(oklch(0.97 0.006 260), oklch(0.24 0.016 260));
+	--border: light-dark(oklch(0.91 0.008 260), oklch(0.3 0.016 260));
+	--border-strong: light-dark(oklch(0.84 0.012 260), oklch(0.4 0.02 260));
+	--text: light-dark(oklch(0.24 0.025 260), oklch(0.93 0.008 260));
+	--text-strong: light-dark(oklch(0.16 0.025 260), oklch(0.98 0.005 260));
+	--text-muted: light-dark(oklch(0.5 0.025 260), oklch(0.71 0.018 260));
+	--accent: light-dark(oklch(0.52 0.24 265), oklch(0.74 0.14 255));
+	--accent-strong: light-dark(oklch(0.44 0.22 265), oklch(0.82 0.11 255));
+	--accent-contrast: light-dark(oklch(1 0 0), oklch(0.18 0.03 260));
+	--accent-soft: color-mix(in oklab, var(--accent) 12%, transparent);
+	--code-bg: light-dark(oklch(0.975 0.005 260), oklch(0.19 0.014 260));
+	--glow: light-dark(
+		color-mix(in oklab, var(--accent) 9%, transparent),
+		color-mix(in oklab, var(--accent) 13%, transparent)
+	);
+	--shadow-sm: 0 1px 2px light-dark(oklch(0.2 0.02 260 / 0.06), oklch(0 0 0 / 0.3));
+	--shadow-md:
+		0 1px 2px light-dark(oklch(0.2 0.02 260 / 0.04), oklch(0 0 0 / 0.3)),
+		0 8px 24px -8px light-dark(oklch(0.3 0.05 260 / 0.14), oklch(0 0 0 / 0.5));
+
+	--font-body: var(--font-atkinson), system-ui, sans-serif;
+	--font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', 'JetBrains Mono', Menlo, Consolas, monospace;
+
+	--radius-sm: 6px;
+	--radius: 10px;
+	--radius-lg: 14px;
+
+	--container: 64rem;
+	--container-narrow: 44rem;
+	--gutter: clamp(1rem, 4vw, 2rem);
+	--header-height: 4rem;
+
+	--ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+	--ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+:root[data-theme='light'] {
+	color-scheme: light;
+}
+:root[data-theme='dark'] {
+	color-scheme: dark;
+}
+
+/* Base ------------------------------------------------------------------- */
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+html {
+	scroll-padding-top: calc(var(--header-height) + 1rem);
+	scrollbar-gutter: stable;
+	-webkit-text-size-adjust: 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+	html {
+		scroll-behavior: smooth;
+	}
 }
 body {
-	font-family: var(--font-atkinson);
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	min-height: 100dvh;
 	margin: 0;
-	padding: 0;
-	text-align: left;
-	background: linear-gradient(var(--gray-gradient)) no-repeat;
-	background-size: 100% 600px;
-	word-wrap: break-word;
-	overflow-wrap: break-word;
-	color: rgb(var(--gray-dark));
-	font-size: 20px;
+	background-color: var(--bg);
+	color: var(--text);
+	font-family: var(--font-body);
+	font-size: 1.125rem;
 	line-height: 1.7;
+	overflow-wrap: break-word;
+	-webkit-font-smoothing: antialiased;
+	text-rendering: optimizeLegibility;
+}
+/* A soft accent glow behind the top of every page. */
+body::before {
+	content: '';
+	position: absolute;
+	inset: 0 0 auto;
+	z-index: -1;
+	height: 36rem;
+	background: radial-gradient(60rem 28rem at 50% -8rem, var(--glow), transparent 70%);
+	pointer-events: none;
 }
 main {
-	width: 720px;
-	max-width: calc(100% - 2em);
-	margin: auto;
-	padding: 3em 1em;
+	flex: 1;
 }
+::selection {
+	background: color-mix(in oklab, var(--accent) 28%, transparent);
+}
+:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 3px;
+	border-radius: var(--radius-sm);
+}
+
 h1,
 h2,
 h3,
 h4,
 h5,
 h6 {
-	margin: 0 0 0.5rem 0;
-	color: rgb(var(--black));
+	margin: 0 0 0.5em;
+	color: var(--text-strong);
+	font-weight: 700;
 	line-height: 1.2;
+	letter-spacing: -0.015em;
+	text-wrap: balance;
 }
 h1 {
-	font-size: 3.052em;
+	font-size: clamp(2.25rem, 1.7rem + 2.4vw, 3.25rem);
+	letter-spacing: -0.03em;
+	line-height: 1.08;
 }
 h2 {
-	font-size: 2.441em;
+	font-size: clamp(1.5rem, 1.3rem + 0.9vw, 1.95rem);
+	letter-spacing: -0.02em;
 }
 h3 {
-	font-size: 1.953em;
+	font-size: 1.3rem;
 }
 h4 {
-	font-size: 1.563em;
+	font-size: 1.125rem;
 }
-h5 {
-	font-size: 1.25em;
+p {
+	margin: 0 0 1em;
+	text-wrap: pretty;
+}
+a {
+	color: var(--accent);
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.2em;
+	transition: color 0.2s ease;
+}
+a:hover {
+	color: var(--accent-strong);
 }
 strong,
 b {
 	font-weight: 700;
 }
-a {
-	color: var(--accent);
-}
-a:hover {
-	color: var(--accent);
-}
-p {
-	margin-bottom: 1em;
-}
-.prose p {
-	margin-bottom: 2em;
-}
-textarea {
-	width: 100%;
-	font-size: 16px;
-}
-input {
-	font-size: 16px;
-}
-table {
-	width: 100%;
-}
 img {
 	max-width: 100%;
 	height: auto;
-	border-radius: 8px;
-}
-code {
-	padding: 2px 5px;
-	background-color: rgb(var(--gray-light));
-	border-radius: 2px;
-}
-pre {
-	padding: 1.5em;
-	border-radius: 8px;
-}
-pre > code {
-	all: unset;
-}
-blockquote {
-	border-left: 4px solid var(--accent);
-	padding: 0 0 0 20px;
-	margin: 0;
-	font-size: 1.333em;
+	border-radius: var(--radius);
 }
 hr {
+	margin: 2.5rem 0;
 	border: none;
-	border-top: 1px solid rgb(var(--gray-light));
+	border-top: 1px solid var(--border);
 }
-@media (max-width: 720px) {
-	body {
-		font-size: 18px;
+code,
+kbd,
+samp {
+	font-family: var(--font-mono);
+	font-size: 0.875em;
+}
+
+/* Layout helpers --------------------------------------------------------- */
+.container {
+	width: 100%;
+	max-width: calc(var(--container) + 2 * var(--gutter));
+	margin-inline: auto;
+	padding-inline: var(--gutter);
+}
+.container.narrow {
+	max-width: calc(var(--container-narrow) + 2 * var(--gutter));
+}
+.page {
+	padding-block: clamp(2.5rem, 6vw, 4.5rem) clamp(3rem, 8vw, 6rem);
+}
+.page-header {
+	margin-bottom: clamp(2rem, 5vw, 3rem);
+}
+.page-header p {
+	max-width: 38rem;
+	color: var(--text-muted);
+	font-size: 1.2rem;
+}
+.eyebrow {
+	margin: 0 0 0.75rem;
+	color: var(--accent);
+	font-family: var(--font-mono);
+	font-size: 0.8rem;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+.section-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 1rem;
+	margin-bottom: 1.25rem;
+}
+.section-head h2 {
+	margin: 0;
+}
+.section-head a {
+	flex-shrink: 0;
+	font-size: 0.95rem;
+	text-decoration: none;
+}
+.empty-state {
+	padding: 2rem;
+	border: 1px dashed var(--border-strong);
+	border-radius: var(--radius-lg);
+	color: var(--text-muted);
+	text-align: center;
+}
+
+/* Buttons ---------------------------------------------------------------- */
+.btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.65rem 1.15rem;
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius);
+	background: var(--surface);
+	color: var(--text-strong);
+	font-size: 1rem;
+	font-weight: 700;
+	line-height: 1.2;
+	text-decoration: none;
+	box-shadow: var(--shadow-sm);
+	transition:
+		background-color 0.2s ease,
+		border-color 0.2s ease,
+		color 0.2s ease,
+		transform 0.2s var(--ease-out),
+		box-shadow 0.2s ease;
+}
+.btn:hover {
+	border-color: var(--text-muted);
+	color: var(--text-strong);
+	transform: translateY(-1px);
+	box-shadow: var(--shadow-md);
+}
+.btn:active {
+	transform: translateY(0);
+}
+.btn-primary {
+	border-color: transparent;
+	background: var(--accent);
+	color: var(--accent-contrast);
+}
+.btn-primary:hover {
+	border-color: transparent;
+	background: var(--accent-strong);
+	color: var(--accent-contrast);
+}
+.btn .arrow {
+	transition: transform 0.25s var(--ease-out);
+}
+.btn:hover .arrow {
+	transform: translateX(3px);
+}
+
+/* Prose (Markdown content) ----------------------------------------------- */
+.prose {
+	font-size: 1.15rem;
+	line-height: 1.75;
+}
+.prose > * + * {
+	margin-top: 1.25em;
+}
+.prose p {
+	margin-bottom: 0;
+}
+.prose h2,
+.prose h3,
+.prose h4 {
+	margin-top: 2em;
+	margin-bottom: 0.25em;
+}
+.prose h2 {
+	font-size: 1.6rem;
+}
+.prose h3 {
+	font-size: 1.3rem;
+}
+.prose a {
+	text-decoration-color: color-mix(in oklab, var(--accent) 45%, transparent);
+	transition:
+		color 0.2s ease,
+		text-decoration-color 0.2s ease;
+}
+.prose a:hover {
+	text-decoration-color: currentColor;
+}
+.prose ul,
+.prose ol {
+	padding-left: 1.4em;
+}
+.prose li + li {
+	margin-top: 0.4em;
+}
+.prose li::marker {
+	color: var(--text-muted);
+}
+.prose blockquote {
+	margin-inline: 0;
+	padding: 0.25em 0 0.25em 1.25em;
+	border-left: 3px solid var(--accent);
+	color: var(--text-muted);
+	font-style: italic;
+}
+.prose :not(pre) > code {
+	padding: 0.15em 0.4em;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-sm);
+	background: var(--code-bg);
+	color: var(--text-strong);
+}
+.prose pre {
+	padding: 1.1rem 1.25rem;
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+	overflow-x: auto;
+	font-size: 0.95rem;
+	line-height: 1.6;
+}
+.prose img {
+	display: block;
+	margin-inline: auto;
+}
+.prose table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 0.95em;
+}
+.prose th,
+.prose td {
+	padding: 0.6em 0.75em;
+	border-bottom: 1px solid var(--border);
+	text-align: left;
+}
+.prose th {
+	color: var(--text-strong);
+}
+
+/* Shiki code blocks: pick the light or dark theme from the color scheme. */
+.astro-code {
+	background-color: var(--code-bg) !important;
+}
+.astro-code,
+.astro-code span {
+	color: light-dark(var(--shiki-light), var(--shiki-dark));
+}
+
+/* Animations ------------------------------------------------------------- */
+
+/* Content fades up as it scrolls into view (see the observer in BaseHead).
+   Only hidden when JS is running, so nothing stays invisible without it. */
+.js [data-reveal] {
+	opacity: 0;
+	translate: 0 1rem;
+	transition:
+		opacity 0.6s var(--ease-out) var(--reveal-delay, 0ms),
+		translate 0.6s var(--ease-out) var(--reveal-delay, 0ms);
+}
+.js [data-reveal].is-visible {
+	opacity: 1;
+	translate: 0 0;
+}
+
+/* Cross-document page transitions (MPA view transitions). */
+@view-transition {
+	navigation: auto;
+}
+::view-transition-old(root) {
+	animation: 160ms ease-out both vt-fade-out;
+}
+::view-transition-new(root) {
+	animation: 260ms ease-out both vt-fade-in;
+}
+::view-transition-group(nav-indicator) {
+	animation-duration: 0.4s;
+	animation-timing-function: var(--ease-out);
+}
+@keyframes vt-fade-out {
+	to {
+		opacity: 0;
 	}
-	main {
-		padding: 1em;
+}
+@keyframes vt-fade-in {
+	from {
+		opacity: 0;
 	}
 }
 
+/* Theme switch: a circular reveal driven from ThemeToggle's script. */
+:root.theme-switching::view-transition-old(root),
+:root.theme-switching::view-transition-new(root) {
+	animation: none;
+	mix-blend-mode: normal;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	@view-transition {
+		navigation: none;
+	}
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		transition-delay: 0ms !important;
+	}
+	.js [data-reveal] {
+		opacity: 1;
+		translate: none;
+	}
+}
+
+/* Utilities -------------------------------------------------------------- */
 .sr-only {
-	border: 0;
-	padding: 0;
-	margin: 0;
 	position: absolute !important;
-	height: 1px;
 	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
 	overflow: hidden;
-	/* IE6, IE7 - a 0 height clip, off to the bottom right of the visible 1px box */
-	clip: rect(1px 1px 1px 1px);
-	/* maybe deprecated but we need to support legacy browsers */
-	clip: rect(1px, 1px, 1px, 1px);
-	/* modern browsers, clip-path works inwards from each corner */
 	clip-path: inset(50%);
-	/* added line to stop words getting smushed together (as they go onto separate lines and some screen readers do not understand line feeds as a space */
 	white-space: nowrap;
+	border: 0;
+}
+.skip-link {
+	position: absolute;
+	top: 0.75rem;
+	left: 0.75rem;
+	z-index: 100;
+	padding: 0.5rem 0.9rem;
+	border-radius: var(--radius-sm);
+	background: var(--accent);
+	color: var(--accent-contrast);
+	font-weight: 700;
+	text-decoration: none;
+	transform: translateY(-200%);
+	transition: transform 0.2s var(--ease-out);
+}
+.skip-link:focus-visible {
+	transform: translateY(0);
 }
