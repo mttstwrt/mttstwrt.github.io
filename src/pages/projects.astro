@@ -1,0 +1,40 @@
+---
+import { getCollection } from 'astro:content';
+import BaseHead from '../components/BaseHead.astro';
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+import { SITE_TITLE } from '../consts';
+import { categories } from '../content.config';
+
+const projects = (await getCollection('projects')).sort(
+	(a, b) => b.data.updatedDate.valueOf() - a.data.updatedDate.valueOf(),
+);
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead title={`Projects | ${SITE_TITLE}`} description="My open source projects" />
+	</head>
+	<body>
+		<Header />
+		<main>
+			<h1>Projects</h1>
+			{categories.map((category) => (
+				<section>
+					<h2>{category}</h2>
+					{projects
+						.filter(({ data }) => data.category === category)
+						.map(({ data }) => (
+							<article>
+								<h3><a href={data.repo}>{data.title}</a></h3>
+								<p>{data.description}</p>
+								{data.language && <p><small>{data.language}</small></p>}
+							</article>
+						))}
+				</section>
+			))}
+		</main>
+		<Footer />
+	</body>
+</html>
