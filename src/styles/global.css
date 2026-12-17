@@ -4,8 +4,13 @@
   Colors use light-dark(), so they follow the computed `color-scheme`:
   - no data-theme attribute  -> "light dark" -> follows the OS setting (auto)
   - data-theme="light"/"dark" -> forced by the theme toggle
+  - data-theme="cosmic"        -> below
+  - the style themes           -> styles/themes.css
+  The theme menu's preview tiles ([data-theme-preview]) get the same tokens, and pick a scheme
+  below, so they draw each theme in its own colors whatever the page is using.
 */
-:root {
+:root,
+[data-theme-preview] {
 	color-scheme: light dark;
 
 	--bg: light-dark(oklch(0.985 0.003 260), oklch(0.165 0.012 260));
@@ -31,6 +36,7 @@
 		0 8px 24px -8px light-dark(oklch(0.3 0.05 260 / 0.14), oklch(0 0 0 / 0.5));
 
 	--font-body: var(--font-atkinson), system-ui, sans-serif;
+	--font-heading: var(--font-body);
 	--font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', 'JetBrains Mono', Menlo, Consolas, monospace;
 
 	--radius-sm: 6px;
@@ -50,6 +56,23 @@
 }
 :root[data-theme='dark'] {
 	color-scheme: dark;
+}
+/* Tiles otherwise inherit the page theme's --preview-art; the style themes set their own. */
+[data-theme-preview] {
+	--preview-art: var(--bg);
+}
+[data-theme-preview='light'] {
+	color-scheme: light;
+}
+[data-theme-preview='dark'] {
+	color-scheme: dark;
+}
+[data-theme-preview='cosmic'] {
+	color-scheme: dark;
+	--preview-art:
+		radial-gradient(ellipse 70% 14% at 38% 60%, oklch(0.85 0.07 75 / 0.9), transparent),
+		radial-gradient(ellipse 60% 45% at 38% 60%, oklch(0.4 0.08 55 / 0.8), transparent),
+		linear-gradient(to bottom, oklch(0.19 0.015 50), oklch(0.22 0.03 45) 58%, oklch(0.17 0.015 40));
 }
 
 /*
@@ -206,6 +229,7 @@ h5,
 h6 {
 	margin: 0 0 0.5em;
 	color: var(--text-strong);
+	font-family: var(--font-heading);
 	font-weight: 700;
 	line-height: 1.2;
 	letter-spacing: -0.015em;

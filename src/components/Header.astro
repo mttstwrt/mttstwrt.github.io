@@ -2,10 +2,12 @@
 import { SITE_TITLE } from '../consts';
 import HeaderLink from './HeaderLink.astro';
 import CosmicSky from './CosmicSky.astro';
+import ThemeScenes from './ThemeScenes.astro';
 import ThemeToggle from './ThemeToggle.astro';
 ---
 
 <CosmicSky />
+<ThemeScenes />
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header">
 	<div class="container header-inner">
@@ -102,6 +104,15 @@ import ThemeToggle from './ThemeToggle.astro';
 				'nav nav';
 			row-gap: 0;
 			padding-top: 0.5rem;
+		}
+		/* The title wraps rather than pushing the theme toggle off a narrow screen. */
+		.brand {
+			min-width: 0;
+			line-height: 1.15;
+			white-space: normal;
+		}
+		.brand-mark {
+			flex-shrink: 0;
 		}
 		nav {
 			justify-self: stretch;
