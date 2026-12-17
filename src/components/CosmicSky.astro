@@ -1,0 +1,205 @@
+---
+// The cosmic theme's scene, behind the page: a soft horizon with a light travelling along it
+// (flare streak, halo, beams, a reflection below), a darker band on the horizon away from the
+// light, and stars late at night. Rendered by Header, which every page includes, so there's one
+// per page. Colors, the light's position and star brightness come from custom properties that
+// src/scripts/cosmic-theme.js sets on <html>; the sky and water gradient is body::before in
+// global.css.
+---
+
+<div class="cosmic-sky" aria-hidden="true">
+	<div class="starfield">
+		<div class="stars"></div>
+		<div class="stars twinkle"></div>
+		<div class="stars twinkle slow"></div>
+	</div>
+	<div class="band"></div>
+	<div class="halo"></div>
+	<div class="rays"></div>
+	<div class="reflection"></div>
+	<div class="streak"></div>
+</div>
+
+<style>
+	.cosmic-sky {
+		--horizon: 60%;
+		display: none;
+		position: fixed;
+		inset: 0;
+		z-index: -1;
+		overflow: hidden;
+		pointer-events: none;
+	}
+	:global(:root[data-theme='cosmic']) .cosmic-sky {
+		display: block;
+	}
+	.cosmic-sky > * {
+		position: absolute;
+	}
+	/* Full-window layers. The others are placed on the horizon at the light's position. */
+	.starfield,
+	.halo,
+	.rays {
+		inset: 0;
+	}
+
+	/* The horizon darkens away from the light, and stays clear close to it. */
+	.band {
+		left: 0;
+		right: 0;
+		top: var(--horizon);
+		height: 16vh;
+		translate: 0 -50%;
+		background: linear-gradient(
+			to bottom,
+			transparent,
+			color-mix(in oklab, var(--horizon-band) 60%, transparent) 30%,
+			var(--horizon-band) 50%,
+			color-mix(in oklab, var(--horizon-band) 60%, transparent) 70%,
+			transparent
+		);
+		mask-image: radial-gradient(55vw 100% at var(--sun-x) 50%, transparent 15%, #000 85%);
+	}
+
+	/* The broad wash of light around the source. Long, roughly Gaussian falloffs everywhere give
+	   the blurred, out-of-focus look without filters. */
+	.halo {
+		background: radial-gradient(
+			ellipse 58vmax 38vmax at var(--sun-x) var(--horizon),
+			var(--sun-glow),
+			color-mix(in oklab, var(--sun-glow) 70%, transparent) 18%,
+			color-mix(in oklab, var(--sun-glow) 40%, transparent) 38%,
+			color-mix(in oklab, var(--sun-glow) 16%, transparent) 62%,
+			transparent 90%
+		);
+	}
+
+	/* Soft beams fanning out from the light, mostly close to horizontal. */
+	.rays {
+		--beam: color-mix(in oklab, var(--sun-glow) 70%, transparent);
+		opacity: 0.8;
+		background: conic-gradient(
+			from 0deg at var(--sun-x) var(--horizon),
+			transparent 0deg 40deg,
+			var(--beam) 52deg,
+			transparent 60deg,
+			var(--beam) 71deg,
+			transparent 78deg,
+			var(--beam) 83deg,
+			transparent 88deg 92deg,
+			var(--beam) 97deg,
+			transparent 103deg,
+			var(--beam) 115deg,
+			transparent 128deg 232deg,
+			var(--beam) 245deg,
+			transparent 255deg,
+			var(--beam) 263deg,
+			transparent 268deg 272deg,
+			var(--beam) 277deg,
+			transparent 284deg,
+			var(--beam) 296deg,
+			transparent 310deg 360deg
+		);
+		mask-image: radial-gradient(
+			ellipse 85vmax 60vmax at var(--sun-x) var(--horizon),
+			#000,
+			rgb(0 0 0 / 0.5) 35%,
+			transparent 75%
+		);
+	}
+
+	/* The light's path on the water below the horizon. */
+	.reflection {
+		left: var(--sun-x);
+		top: calc(var(--horizon) + 16vh);
+		width: 44vmax;
+		height: 40vh;
+		translate: -50% -50%;
+		background: radial-gradient(
+			closest-side,
+			color-mix(in oklab, var(--sun-glow) 75%, transparent),
+			color-mix(in oklab, var(--sun-glow) 35%, transparent) 45%,
+			transparent
+		);
+		animation: shimmer 7s ease-in-out infinite alternate;
+	}
+
+	/* The flare: a long horizontal streak with a brighter core. Its own layer, so the slow
+	   breathing is a compositor-only transform. */
+	.streak {
+		left: var(--sun-x);
+		top: var(--horizon);
+		width: 170vw;
+		height: 13vh;
+		translate: -50% -50%;
+		background:
+			/* A crisp hairline, a brighter core, then the soft streak, each fading slowly along
+			   its length so it reads as a line on the horizon. */
+			radial-gradient(closest-side, var(--sun-core), color-mix(in oklab, var(--sun-core) 40%, transparent) 55%, transparent)
+				center / 100% 16% no-repeat,
+			radial-gradient(closest-side, var(--sun-core), color-mix(in oklab, var(--sun-core) 35%, transparent) 50%, transparent)
+				center / 75% 42% no-repeat,
+			radial-gradient(
+				closest-side,
+				color-mix(in oklab, var(--sun-core) 85%, transparent),
+				color-mix(in oklab, var(--sun-core) 45%, transparent) 35%,
+				color-mix(in oklab, var(--sun-core) 15%, transparent) 70%,
+				transparent
+			);
+		animation: flare 9s ease-in-out infinite alternate;
+	}
+	@keyframes flare {
+		from {
+			transform: scale(0.92, 0.85);
+			opacity: 0.85;
+		}
+		to {
+			transform: scale(1.06, 1.12);
+			opacity: 1;
+		}
+	}
+	@keyframes shimmer {
+		from {
+			transform: scale(0.94, 1);
+			opacity: 0.8;
+		}
+		to {
+			transform: scale(1.04, 1.08);
+			opacity: 1;
+		}
+	}
+
+	/* Only rendered at night, so the twinkling costs nothing by day. */
+	.starfield {
+		display: none;
+		opacity: var(--stars);
+		/* Above the horizon only, thinning toward it. */
+		mask-image: linear-gradient(to bottom, #000 15%, transparent 55%);
+	}
+	:global(:root[data-theme='cosmic'][data-daylight='night']) .starfield {
+		display: block;
+	}
+	.stars {
+		position: absolute;
+		inset: 0;
+		background: url('../assets/sky/stars.svg') 0 0 / 1400px 1000px repeat;
+	}
+	.twinkle {
+		background-image: url('../assets/sky/twinkle.svg');
+		animation: twinkle 3.7s ease-in-out infinite alternate;
+	}
+	/* The same bright stars again, shifted, on another rhythm, so they don't pulse in step. */
+	.twinkle.slow {
+		background-position: 523px 311px;
+		animation-duration: 5.3s;
+		animation-delay: -2.1s;
+	}
+	@keyframes twinkle {
+		from {
+			opacity: 1;
+		}
+		to {
+			opacity: 0.2;
+		}
+	}
+</style>

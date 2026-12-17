@@ -1,11 +1,14 @@
 ---
-// Three-way theme switch: Light / System / Dark.
+// Four-way theme switch: Light / System / Cosmic / Dark.
+// "Cosmic" follows the local sunrise and sunset: light by day, dark with stars by night, under
+// drifting nebula colors (src/scripts/cosmic-theme.js, CosmicSky.astro).
 // Native radio inputs give arrow-key navigation and screen reader semantics for free.
 // The sliding indicator is positioned from <html data-theme>, which the inline script in
 // BaseHead sets before first paint, so it never animates on page load.
 const options = [
 	{ value: 'light', label: 'Light theme' },
 	{ value: 'auto', label: 'System theme' },
+	{ value: 'cosmic', label: 'Cosmic theme: follows your local sunrise and sunset' },
 	{ value: 'dark', label: 'Dark theme' },
 ] as const;
 ---
@@ -29,6 +32,12 @@ const options = [
 						<path d="M8 20h8M12 16v4" />
 					</svg>
 				)}
+				{value === 'cosmic' && (
+					<svg aria-hidden="true" viewBox="0 0 24 24">
+						<path d="M12 3c.6 4 2 5.4 6 6-4 .6-5.4 2-6 6-.6-4-2-5.4-6-6 4-.6 5.4-2 6-6Z" />
+						<path d="M18 14c.3 1.8.9 2.4 2.7 2.7-1.8.3-2.4.9-2.7 2.7-.3-1.8-.9-2.4-2.7-2.7 1.8-.3 2.4-.9 2.7-2.7Z" />
+					</svg>
+				)}
 				{value === 'dark' && (
 					<svg aria-hidden="true" viewBox="0 0 24 24">
 						<path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" />
@@ -40,17 +49,41 @@ const options = [
 </fieldset>
 
 <script>
-	type Theme = 'light' | 'dark' | 'auto';
+	type Theme = 'light' | 'dark' | 'cosmic' | 'auto';
 	const root = document.documentElement;
+	const LOCATION_KEY = 'cosmic-location';
+
+	function parseTheme(theme: string | null | undefined): Theme {
+		return theme === 'light' || theme === 'dark' || theme === 'cosmic' ? theme : 'auto';
+	}
 
 	function currentTheme(): Theme {
-		const theme = root.dataset.theme;
-		return theme === 'light' || theme === 'dark' ? theme : 'auto';
+		return parseTheme(root.dataset.theme);
+	}
+
+	function setThemeAttribute(theme: Theme) {
+		if (theme === 'auto') delete root.dataset.theme;
+		else root.dataset.theme = theme;
+		if (theme === 'cosmic') window.cosmicTheme?.start();
+		else window.cosmicTheme?.stop();
+	}
+
+	// The cosmic theme needs a rough location for sunrise and sunset. It is estimated from the
+	// time zone name by a lazily loaded lookup table, and refreshed when the time zone changes.
+	async function ensureLocation(): Promise<boolean> {
+		const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+		try {
+			if (JSON.parse(localStorage.getItem(LOCATION_KEY) ?? 'null')?.tz === tz) return false;
+			const { estimateLocation } = await import('../scripts/time-zone-location');
+			localStorage.setItem(LOCATION_KEY, JSON.stringify(estimateLocation(tz)));
+			return true;
+		} catch {
+			return false; // No storage: the inline script falls back to the UTC offset.
+		}
 	}
 
 	function applyTheme(theme: Theme) {
-		if (theme === 'auto') delete root.dataset.theme;
-		else root.dataset.theme = theme;
+		setThemeAttribute(theme);
 		try {
 			if (theme === 'auto') localStorage.removeItem('theme');
 			else localStorage.setItem('theme', theme);
@@ -64,9 +97,11 @@ const options = [
 		});
 	}
 
-	function onChange(event: Event) {
+	async function onChange(event: Event) {
 		const input = event.target as HTMLInputElement;
-		const theme = input.value as Theme;
+		const theme = parseTheme(input.value);
+		// Know the sunrise and sunset before revealing the theme, so colors don't jump afterwards.
+		if (theme === 'cosmic') await ensureLocation();
 		const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 		if (!document.startViewTransition || reduceMotion) {
@@ -98,16 +133,18 @@ const options = [
 	}
 
 	syncInputs();
+	if (currentTheme() === 'cosmic') {
+		ensureLocation().then((changed) => changed && window.cosmicTheme?.render());
+	}
 	document.querySelectorAll('.theme-toggle input').forEach((input) => {
 		input.addEventListener('change', onChange);
 	});
 	// Keep pages restored from the back/forward cache, and other tabs, in step.
 	addEventListener('pageshow', syncInputs);
 	addEventListener('storage', (event) => {
+		if (event.key === LOCATION_KEY && currentTheme() === 'cosmic') window.cosmicTheme?.render();
 		if (event.key !== 'theme') return;
-		const theme = event.newValue;
-		if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
-		else delete root.dataset.theme;
+		setThemeAttribute(parseTheme(event.newValue));
 		syncInputs();
 	});
 </script>
@@ -128,8 +165,11 @@ const options = [
 	:global(:root[data-theme='light']) .theme-toggle {
 		--pos: 0;
 	}
-	:global(:root[data-theme='dark']) .theme-toggle {
+	:global(:root[data-theme='cosmic']) .theme-toggle {
 		--pos: 2;
+	}
+	:global(:root[data-theme='dark']) .theme-toggle {
+		--pos: 3;
 	}
 	/* Sliding "thumb" behind the selected option. */
 	.theme-toggle::before {
@@ -162,6 +202,7 @@ const options = [
 	/* Highlight from <html data-theme> (set before paint), not :checked (set by the script). */
 	:global(:root:not([data-theme])) .auto,
 	:global(:root[data-theme='light']) .light,
+	:global(:root[data-theme='cosmic']) .cosmic,
 	:global(:root[data-theme='dark']) .dark {
 		color: var(--accent);
 	}
@@ -191,6 +232,9 @@ const options = [
 	}
 	:global(:root[data-theme='light']) .light svg {
 		transform: rotate(45deg) scale(1.08);
+	}
+	:global(:root[data-theme='cosmic']) .cosmic svg {
+		transform: rotate(15deg) scale(1.08);
 	}
 	:global(:root[data-theme='dark']) .dark svg {
 		transform: rotate(-12deg) scale(1.08);

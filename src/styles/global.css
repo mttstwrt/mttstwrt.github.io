@@ -52,6 +52,84 @@
 	color-scheme: dark;
 }
 
+/*
+  Cosmic theme
+  ------------
+  src/scripts/cosmic-theme.js sets data-daylight (day = light, night = dark), the scene colors
+  and the light's position below from the local sunrise and sunset, and updates them every
+  minute. The scene is drawn by components/CosmicSky.astro over the sky-and-water gradient on
+  body::before. The properties are registered so that each change eases in, rather than
+  stepping.
+*/
+@property --sky-top {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: transparent;
+}
+@property --sky-horizon {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: transparent;
+}
+@property --sea {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: transparent;
+}
+@property --sea-bottom {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: transparent;
+}
+@property --sun-glow {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: transparent;
+}
+@property --sun-core {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: transparent;
+}
+@property --horizon-band {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: transparent;
+}
+@property --sun-x {
+	syntax: '<percentage>';
+	inherits: true;
+	initial-value: -10%;
+}
+@property --stars {
+	syntax: '<number>';
+	inherits: true;
+	initial-value: 0;
+}
+:root[data-theme='cosmic'] {
+	color-scheme: dark;
+	transition:
+		--sky-top 2s ease,
+		--sky-horizon 2s ease,
+		--sea 2s ease,
+		--sea-bottom 2s ease,
+		--sun-glow 2s ease,
+		--sun-core 2s ease,
+		--horizon-band 2s ease,
+		--sun-x 2s ease,
+		--stars 2s ease;
+}
+:root[data-theme='cosmic'][data-daylight='day'] {
+	color-scheme: light;
+}
+/* The night scene's flare glows brighter (up to L 0.40) than the plain dark background, so
+   secondary text and links are a touch lighter to keep WCAG AA contrast over it. */
+:root[data-theme='cosmic'][data-daylight='night'] {
+	--text-muted: oklch(0.8 0.015 260);
+	--accent: oklch(0.8 0.12 255);
+	--accent-strong: oklch(0.86 0.09 255);
+}
+
 /* Base ------------------------------------------------------------------- */
 *,
 *::before,
@@ -92,6 +170,21 @@ body::before {
 	height: 36rem;
 	background: radial-gradient(60rem 28rem at 50% -8rem, var(--glow), transparent 70%);
 	pointer-events: none;
+}
+/* Cosmic theme: sky above the horizon, water below it, behind the whole window. The light and
+   its flare are drawn on top by components/CosmicSky.astro. Keep the horizon in step with
+   --horizon there (60%). */
+:root[data-theme='cosmic'] body::before {
+	position: fixed;
+	inset: 0;
+	height: auto;
+	background: linear-gradient(
+		to bottom,
+		var(--sky-top) 0%,
+		var(--sky-horizon) 57%,
+		var(--sea) 62%,
+		var(--sea-bottom) 100%
+	);
 }
 main {
 	flex: 1;
